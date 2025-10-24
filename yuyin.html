@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Wix语音助手</title>
+<style>
+body { font-family: sans-serif; padding: 10px; }
+input { width: 95%; padding: 5px; margin-bottom: 10px; }
+button { padding: 5px 10px; margin-right: 5px; }
+</style>
+</head>
+<body>
+
+<h3>语音助手 Demo</h3>
+<input type="text" id="textBox" placeholder="识别结果显示这里">
+<br>
+<button id="startBtn">开始识别</button>
+<button id="stopBtn">停止识别</button>
+<button id="speakBtn">朗读文本</button>
+
+<script>
+let recognition;
+const textBox = document.getElementById('textBox');
+
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.lang = 'zh-CN'; // 可改 'vi-VN'
+    recognition.interimResults = true; // 实时显示
+
+    recognition.onresult = (event) => {
+        const transcript = Array.from(event.results)
+                                .map(r => r[0].transcript)
+                                .join('');
+        textBox.value = transcript;
+
+        // 可选：发送结果到父页面（Wix）
+        window.parent.postMessage({ type: 'speechResult', text: transcript }, '*');
+    };
+
+    recognition.onerror = (event) => {
+        console.error("语音识别错误:", event.error);
+        alert("语音识别错误: " + event.error);
+    };
+
+    recognition.onend = () => {
+        console.log("识别结束");
+    };
+} else {
+    alert("浏览器不支持语音识别");
+}
+
+// 按钮事件
+document.getElementById('startBtn').onclick = () => {
+    recognition && recognition.start();
+};
+
+document.getElementById('stopBtn').onclick = () => {
+    recognition && recognition.stop();
+};
+
+// TTS
+const synth = window.speechSynthesis;
+document.getElementById('speakBtn').onclick = () => {
+    const text = textBox.value;
+    if (text) {
+        const utterThis = new SpeechSynthesisUtterance(text);
+        utterThis.lang = 'zh-CN'; // 可改 'vi-VN'
+        synth.speak(utterThis);
+    }
+};
+</script>
+</body>
+</html>
